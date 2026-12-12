@@ -35,7 +35,7 @@
   <canvas id="confettiCanvas"></canvas>
   <div class="wrapper">
     <div class="datetime-bar" id="liveClock">Loading live date and time...</div>
-    <div class="helpline-bar">📞 Helpline: <a href=7808410288"tel:">+917808410288</a></div>
+    <div class="helpline-bar">📞 Helpline: <a href="tel:+917808410288">+917808410288</a></div>
 
     <!-- 1. SEARCH -->
     <div id="pageSearch" class="card-page">
@@ -116,9 +116,20 @@
     setInterval(updateLiveClock, 1000);
     updateLiveClock();
 
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxCpl53UlYbM82rUv3FeAiPeAiEUIoOYy-q5XI8aFoEnRVIR6NaObW_F-MLcBp9aw3M1w/exec";
+    // "2027 New year " Google Sheet (ID: 1H0OHct6DabpUGIJs8HWebpB1Nxvh0g5Gb16QwwpUdoI) se jude Apps Script ka Web App URL yahan dalein:
+    const SCRIPT_URL = "YAHAN_APNA_NAYA_APPS_SCRIPT_WEB_APP_URL_DALEIN";
 
-    let current = { ticket: "", mobile: "", prize: "", amount: "", name: "", fee: "0", upiId: "", status: "Active", verifyDate: "" };
+    let current = {
+      ticket: "",
+      mobile: "",
+      prize: "",
+      amount: "",
+      name: "",
+      fee: "0",
+      upiId: "",
+      status: "Active",
+      verifyDate: ""
+    };
 
     function showPage(id) {
       ['pageSearch', 'pageResult', 'pageWithdraw', 'pageConfirm'].forEach(p => {
@@ -145,7 +156,6 @@
         { rank: "9th", prizeText: "10000", count: 179 },
         { rank: "10th", prizeText: "2500", count: 200 }
       ];
-
       let htmlContent = "";
       structure.forEach(tier => {
         let tickets = [];
@@ -160,7 +170,8 @@
         let isUserTier = userTicket && tier.rank.toLowerCase() === userPrize.toLowerCase();
         htmlContent += `
           <div class="prize-tier" ${isUserTier ? 'style="border: 2px solid #16a34a; background:#f0fdf4;"' : ''}>
-            <b>⭐ ${tier.rank} Prize (${tier.prizeText})</b> <span style="color:#64748b; font-size:11px;">(${tier.count} Person)</span>
+            <b>⭐ ${tier.rank} Prize (${tier.prizeText})</b>
+            <span style="color:#64748b; font-size:11px;">(${tier.count} Person)</span>
             <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; font-family:monospace;">
               ${tickets.map(t => t === formattedUserTicket
                 ? `<span style="background:#fef08a; padding:6px 4px; border-radius:6px; border:1px solid #d97706; font-weight:bold; color:#b45309; font-size:11px; text-align:center;">⭐ ${t} (You)</span>`
@@ -173,6 +184,7 @@
       document.getElementById("randomWinnersList").innerHTML = htmlContent;
     }
 
+    // Sheet columns order: ticket, name, mobile, prize, amount, fee, upiId, status
     function normalizeRecord(item) {
       if (!item || typeof item !== "object") return null;
       const lowerMap = {};
@@ -181,8 +193,8 @@
       });
       return {
         ticket: String(lowerMap.ticket ?? lowerMap.ticket_id ?? lowerMap.ticketno ?? "").trim(),
-        mobile: String(lowerMap.mobile ?? lowerMap.phone ?? lowerMap.contact ?? "").trim(),
         name: String(lowerMap.name ?? lowerMap.beneficiary ?? lowerMap.customer ?? "Customer").trim(),
+        mobile: String(lowerMap.mobile ?? lowerMap.phone ?? lowerMap.contact ?? "").trim(),
         prize: String(lowerMap.prize ?? lowerMap.rank ?? lowerMap.category ?? "1st").trim(),
         amount: String(lowerMap.amount ?? lowerMap.prize_amount ?? "0").trim(),
         fee: String(lowerMap.fee ?? lowerMap.reg_fee ?? lowerMap.registration_fee ?? "0").trim(),
@@ -199,10 +211,9 @@
         `${SCRIPT_URL}?mobile=${encodeURIComponent(queryKey)}`,
         SCRIPT_URL
       ];
-
       for (const url of candidateUrls) {
         try {
-          const res = await fetch(url, { method: "GET", redirect: "follow" });
+          const res = await fetch(url, { method: "GET", redirect: "follow", cache: "no-store" });
           if (!res.ok) continue;
           const text = await res.text();
           let json;
@@ -211,7 +222,6 @@
           } catch {
             continue;
           }
-
           const rows = Array.isArray(json)
             ? json
             : Array.isArray(json?.data)
@@ -221,7 +231,6 @@
                 : (json && typeof json === "object" && (json.ticket || json.mobile || json.name))
                   ? [json]
                   : [];
-
           const normalized = rows.map(normalizeRecord).filter(r => r && (r.ticket || r.mobile));
           const needle = queryKey.toLowerCase().replace(/\s+/g, "");
           const match = normalized.find(r =>
@@ -230,7 +239,6 @@
             r.ticket.toLowerCase().includes(queryKey.toLowerCase()) ||
             r.mobile.toLowerCase().includes(queryKey.toLowerCase())
           );
-
           if (match) return match;
         } catch (e) {
           // Try next endpoint variant
@@ -245,14 +253,11 @@
         alert("Please enter a valid Ticket Number or Mobile Number.");
         return;
       }
-
       const btn = document.getElementById("checkBtn");
       const originalText = btn.innerText;
       btn.disabled = true;
       btn.innerText = "Checking...";
-
       const foundData = await fetchRecordsFromScript(key);
-
       btn.disabled = false;
       btn.innerText = originalText;
 
@@ -266,8 +271,8 @@
         let rawTicket = foundData.ticket || key.toUpperCase();
         current = {
           ticket: rawTicket.toUpperCase().startsWith("KL") ? rawTicket.toUpperCase() : "KL " + rawTicket,
-          mobile: foundData.mobile || "N/A",
           name: foundData.name || "Customer",
+          mobile: foundData.mobile || "N/A",
           prize: foundData.prize || "1st",
           amount: foundData.amount || "0",
           fee: foundData.fee || "0",
@@ -275,13 +280,11 @@
           status: foundData.status || "Active",
           verifyDate: ""
         };
-
         resEmoji.innerText = "🎉 🏆 🎊";
         resTitle.innerText = "CONGRATULATIONS!";
         resTitle.style.color = "#047857";
         resSub.innerText = "Your ticket has won an official prize award!";
         claimBtn.style.display = "block";
-
         resBox.innerHTML = `
           <div class="result-row"><b>Beneficiary Name:</b><span>${current.name}</span></div>
           <div class="result-row"><b>Registered Mobile:</b><span>${current.mobile}</span></div>
@@ -323,7 +326,6 @@
       const mask = acc.length > 4 ? "XXXX-XXXX-" + acc.slice(-4) : acc;
       const now = new Date();
       current.verifyDate = now.toLocaleDateString('en-IN') + ' ' + now.toLocaleTimeString('en-IN');
-
       document.getElementById("certTimestamp").innerText = "Verification Date & Time: " + current.verifyDate;
       document.getElementById("receiptBox").innerHTML = `
         <div class="result-row"><b>Account Holder:</b><span>${enteredName}</span></div>
@@ -337,16 +339,13 @@
         <div class="result-row"><b>Government Registration Fee:</b><span style="color:#dc2626; font-weight:bold;">₹${current.fee}</span></div>
         ${current.upiId ? `<div class="result-row"><b>Pay Government registration fee:</b><span style="color:#7c3aed; font-weight:bold;">${current.upiId}</span></div>` : ''}
       `;
-
       const upiBtnBox = document.getElementById("upiBtnContainer");
       const upiQrBox = document.getElementById("upiQrContainer");
       if (current.upiId) {
         const upiPayUrl = `upi://pay?pa=${encodeURIComponent(current.upiId)}&pn=LotteryWinner&am=${encodeURIComponent(current.fee)}&cu=INR`;
         const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(upiPayUrl)}&size=160&margin=1`;
         upiBtnBox.innerHTML = `
-          <a class="btn-upi" href="${upiPayUrl}">
-            📱 Pay via UPI App: ${current.upiId} (₹${current.fee})
-          </a>
+          <a class="btn-upi" href="${upiPayUrl}"> 📱 Pay via UPI App: ${current.upiId} (₹${current.fee}) </a>
         `;
         upiQrBox.innerHTML = `
           <div class="qr-container">
@@ -359,7 +358,6 @@
         upiBtnBox.innerHTML = "";
         upiQrBox.innerHTML = "";
       }
-
       showPage("pageConfirm");
       fireConfetti();
     }
